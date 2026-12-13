@@ -24,8 +24,10 @@ header .sub{color:var(--muted);font-size:16px;}
 .tl-row{max-width:1540px;margin:0 auto;padding:8px 20px 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 @media (max-width:700px){ .slider-wrap{flex:1 1 100%;order:10;} }
 @media (max-width:400px){ .tl-row{gap:6px;padding:6px 10px 2px;} .tl-row2{gap:6px;padding:4px 10px 8px;} #dateLabel{min-width:0;} button.ctl,select.ctl{padding:6px 8px;} .pill{padding:5px 9px;} header{padding-left:10px;padding-right:10px;} main{padding-left:10px;padding-right:10px;} }
-.tl-row2{max-width:1540px;margin:0 auto;padding:4px 20px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.tl-row2{max-width:1540px;margin:0 auto;padding:4px 20px 8px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
+@media (max-width:1320px){ .tl-row2{flex-wrap:wrap;} }
 .tl-row2>*{flex-shrink:0;}
+.tl-row2 .seg,.tl-row2 select.ctl,.tl-row2 .toggle,.tl-row2 .ctl{flex-shrink:0;}
 button.ctl,select.ctl{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:16px;}
 button.ctl:hover{border-color:var(--accent);}
 #dateLabel{font-weight:700;font-variant-numeric:tabular-nums;min-width:86px;text-align:center;color:var(--accent);}
@@ -48,7 +50,8 @@ button.ctl:hover{border-color:var(--accent);}
 .tick:hover .lbl{color:var(--accent);}
 .pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:5px 13px;font-size:16px;max-width:280px;overflow:hidden;}
 .pill .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px;}
-#topPill{cursor:pointer;font-weight:700;color:var(--gold);}
+#topPill{cursor:pointer;font-weight:700;color:var(--gold);max-width:340px;flex:0 1 auto;min-width:130px;}
+#topPill .trunc{max-width:100%;}
 #topPill:hover{border-color:var(--gold);}
 .toggle{display:inline-flex;align-items:center;gap:6px;font-size:16px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:5px 13px;cursor:pointer;user-select:none;}
 .toggle input{accent-color:var(--accent);}
@@ -444,6 +447,7 @@ function applyAll(){
   let champ=null;
   for(const r of ROWS){ if(r[3]<=d&&reignPass(r)&&(!champ||r[4]>champ[4]))champ=r; }
   document.getElementById("topText").innerHTML=champ?"Top: <b>"+champ[5]+" ("+champ[4]+")</b>":"Top";
+  document.getElementById("topPill").title=champ?"Top: "+champ[5]+" ("+champ[4]+")":"Top";
   const visCount=rowEls.filter(el=>!el.classList.contains("hidden")).length;
   document.getElementById("countReadout").textContent=visCount+" / "+ROWS.length;
   document.getElementById("emptyMsg").style.display=visCount?"none":"block";
