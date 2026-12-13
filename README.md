@@ -14,8 +14,8 @@ Interactive single-file HTML timeline comparing **90 AI models (06-2018 – 12-2
 
 ## Credits
 * Benchmark data & rankings: [`whatmodel.sh`](https://github.com/jakemanger/whatmodel) by jakemanger (914-model snapshot).
-* Single-file HTML generated using **Qwen4-35B-A3B**.
 * My experiences from reading /r/LocalLlama threads across 2022-2026.
+* Single-file HTML generated using **Qwen4-35B-A3B**.
 
 ## Notes
 * This list doesn't include every model ever released. It mostly focuses on models that I'm more familiar with.
