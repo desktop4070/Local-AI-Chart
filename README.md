@@ -4,6 +4,8 @@ Interactive single-file HTML timeline comparing **90 AI models (06-2018 – 12-2
 
 **Live Chart:** https://desktop4070.github.io/Local-AI-Chart/
 
+[![Local AI Chart preview](screenshot_cropped.png)](https://desktop4070.github.io/Local-AI-Chart/)
+
 ## Features
 * **Non-linear Timeline Scrubber (`06-2018` → `12-2026`):** monthly ticks from `12-2022` through `12-2026`, plus `←` / `→` stepping and **Play** timelapse.
 * **Hardware & Access Filtering:**
