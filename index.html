@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Local AI Chart - 90 Models, 06-2018 → 12-2026</title>
+<style>
+:root{ --barh:120px; }
+html[data-theme="dark"]{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --border:#30363d; --text:#e6edf3;
+  --muted:#8b949e; --accent:#58a6ff; --accent-dim:#1f6feb33; --red:#f85149; --red-dim:#f8514922;
+  --gold:#d29922; --green:#3fb950; --rowhover:#1c2129; --shadow:0 4px 18px rgba(0,0,0,.5); --local-badge:#6ee7b7;
+}
+*{box-sizing:border-box;}
+html{overflow-anchor:none; scroll-behavior:auto;}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;scrollbar-gutter:stable;}
+header{max-width:1540px;margin:0 auto;padding:22px 20px 10px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;}
+header h1{font-size:30px;margin:0;}
+header .sub{color:var(--muted);font-size:16px;}
+
+/* ---------- Sticky timeline bar ---------- */
+#timelineBar{position:sticky;top:0;z-index:50;background:var(--panel);border-bottom:1px solid var(--border);box-shadow:var(--shadow);}
+.tl-row{max-width:1540px;margin:0 auto;padding:8px 20px 2px;display:flex;align-items:center;gap:10px;}
+.tl-row2{max-width:1540px;margin:0 auto;padding:4px 20px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.tl-row2>*{flex-shrink:0;}
+button.ctl,select.ctl{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:16px;}
+button.ctl:hover{border-color:var(--accent);}
+#dateLabel{font-weight:700;font-variant-numeric:tabular-nums;min-width:86px;text-align:center;color:var(--accent);}
+.slider-wrap{position:relative;flex:1;height:62px;min-width:160px;}
+#slider{position:absolute;left:0;right:0;top:6px;width:100%;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--fill,100%),var(--border) var(--fill,100%));outline:none;}
+#slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--panel);cursor:pointer;}
+#slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid var(--panel);cursor:pointer;}
+#ticks{position:absolute;left:9px;right:9px;top:28px;height:32px;}
+.tick{position:absolute;top:0;width:0;padding:0 6px;margin-left:-6px;cursor:pointer;}
+.tick .mark{width:1px;height:5px;background:var(--muted);margin:0 auto;}
+.tick.year .mark{height:8px;background:var(--text);}
+.tick.split .mark{height:10px;width:2px;background:var(--gold);}
+.tick .lbl{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;color:var(--muted);white-space:nowrap;margin-top:1px;}
+.tick.alt .lbl{transform:translateX(-50%) translateY(13px);}
+@media (max-width:900px){ .tick:not(.year) .lbl{display:none;} .tick.pre:not(.edge-l) .lbl{display:none;} .pill{max-width:150px;} .pill .trunc{max-width:90px;} }
+.tick.edge-l .lbl{left:0;transform:translateX(0);}
+.tick.edge-r .lbl{left:auto;right:0;transform:translateX(0);}
+.tick.year .lbl{color:var(--text);font-weight:600;}
+.tick:hover .lbl{color:var(--accent);}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:5px 13px;font-size:16px;max-width:280px;overflow:hidden;}
+.pill .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px;}
+#topPill{cursor:pointer;font-weight:700;color:var(--gold);}
+#topPill:hover{border-color:var(--gold);}
+.toggle{display:inline-flex;align-items:center;gap:6px;font-size:16px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:5px 13px;cursor:pointer;user-select:none;}
+.toggle input{accent-color:var(--accent);}
+.toggle:has(input:disabled){opacity:.45;cursor:not-allowed;}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.seg button{background:var(--panel2);color:var(--muted);border:0;padding:6px 12px;cursor:pointer;font-size:16px;}
+.seg button.on{background:var(--accent);color:#fff;}
+.spacer{flex:1;}
+
+/* ---------- Table ---------- */
+main{max-width:1540px;margin:0 auto;padding:14px 20px 180px;}
+.tablewrap{border:1px solid var(--border);border-radius:10px;background:var(--panel);overflow:visible;}
+@media (max-width:1279px){ .tablewrap{overflow-x:auto;} }
+table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:1240px;font-size:19.5px;font-variant-numeric:tabular-nums;}
+thead th{position:sticky;top:var(--barh);z-index:20;background:var(--panel);border-bottom:2px solid var(--border);padding:9px 10px;text-align:left;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap;}
+tbody td{border-bottom:1px solid var(--border);padding:0 10px;height:55px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+tbody tr{cursor:pointer;}
+tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+button.ctl:focus-visible,.toggle:focus-within,select.ctl:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+#emptyMsg{display:none;padding:26px;text-align:center;color:var(--muted);font-size:16px;}
+tbody tr:hover{background:var(--rowhover);}
+tbody tr.hidden{display:none;}
+tbody tr.future{opacity:.15;}
+tbody tr.nofit td{color:var(--red);}
+tbody tr.centered td:first-child{box-shadow:inset 3px 0 0 var(--accent);}
+tbody tr.pinned{background:var(--accent-dim);}
+tbody tr.pinned td:first-child{box-shadow:inset 3px 0 0 var(--accent);}
+td.b{font-weight:700;}
+td.loc{font-weight:400;color:color-mix(in srgb,var(--local-badge) 35%,var(--text));}
+td.num{text-align:right;}
+.lab{color:var(--muted);}
+
+/* ---------- Modals / guide ---------- */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:8vh 16px 16px;}
+#overlay.open{display:flex;}
+#topModal{background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:560px;width:100%;max-height:80vh;overflow:auto;box-shadow:var(--shadow);}
+#topModal .mh{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--panel);}
+#topModal .mh b{font-size:18px;}
+#topModal .mh .x{margin-left:auto;cursor:pointer;font-size:20px;color:var(--muted);background:none;border:0;}
+.reign{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--border);cursor:pointer;font-size:16px;}
+.reign:hover{background:var(--rowhover);}
+.reign.cur{background:var(--accent-dim);}
+.reign .dur{margin-left:auto;color:var(--gold);font-weight:700;white-space:nowrap;}
+.reign .rg{color:var(--muted);font-size:14px;white-space:nowrap;}
+#guide{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;}
+.gcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.gcard h3{margin:0 0 10px;font-size:17px;color:var(--accent);}
+.gcard p,.gcard li{font-size:17px;color:var(--muted);margin:6px 0;}
+.gcard ul{margin:0;padding-left:18px;}
+.chip{display:inline-block;border:1px solid var(--border);border-radius:6px;padding:1px 8px;font-size:14px;margin:2px;}
+.chip.bold{font-weight:700;color:var(--text);}
+.chip.loc{font-weight:400;color:color-mix(in srgb,var(--local-badge) 35%,var(--text));}
+.specgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.spec{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:14px;text-align:center;}
+.spec b{display:block;color:var(--text);}
+.gcard table{min-width:0;font-size:14px;}
+.gcard td,.gcard th{height:auto;padding:4px 8px;position:static;border-bottom:1px solid var(--border);}
+.gcard a{color:var(--accent);}
+</style>
+</head>
+<body>
+<header>
+  <h1>Local AI Chart</h1>
+  <span class="sub">90 models · 06-2018 → 12-2026 · 914-model whatmodel.sh snapshot</span>
+</header>
+
+<div id="timelineBar">
+  <div class="tl-row">
+    <button class="ctl" id="stepBack" title="Step back one tick" aria-label="Step back one tick">←</button>
+    <button class="ctl" id="stepFwd" title="Step forward one tick" aria-label="Step forward one tick">→</button>
+    <button class="ctl" id="playBtn" title="Play / pause timelapse" aria-label="Play or pause timelapse">Play</button>
+    <span id="dateLabel">12-2026</span>
+    <span class="pill" id="countReadout">90 / 90</span>
+    <div class="slider-wrap">
+      <input type="range" id="slider" min="0" max="53" step="1" value="53">
+      <div id="ticks"></div>
+    </div>
+  </div>
+  <div class="tl-row2" id="dock">
+    <button class="pill" id="topPill" title="Show every #1 champion across the timeline"><span class="trunc" id="topText">Top</span></button>
+    <span class="seg" id="segFilter" role="group" aria-label="Model segment filter">
+      <button data-seg="all" class="on" aria-pressed="true">All</button>
+      <button data-seg="local" aria-pressed="false">Local</button>
+      <button data-seg="cloud" aria-pressed="false">Cloud</button>
+      <button data-seg="free" aria-pressed="false">Free ($0)</button>
+    </span>
+    <select class="ctl" id="gpuSel">
+      <option value="">Any GPU</option>
+      <option>GTX 1050 (2GB)</option>
+      <option>GTX 1650 (4GB)</option>
+      <option>RTX 2060 (6GB)</option>
+      <option>RTX 2070 (8GB)</option>
+      <option>RTX 3060 (12GB)</option>
+      <option>RTX 5070 Ti (16GB)</option>
+      <option>RTX 3090 (24GB)</option>
+    </select>
+    <label class="toggle"><input type="checkbox" id="ramTgl"> + 32GB RAM</label>
+    <label class="toggle"><input type="checkbox" id="fullList"> Full List</label>
+    <span class="seg" id="futMode" role="group" aria-label="Future release mode">
+      <button data-f="cut" class="on" aria-pressed="true">Cut Future</button>
+      <button data-f="dim" aria-pressed="false">Dim Future</button>
+    </span>
+    <span class="spacer"></span>
+    <button class="ctl" id="resetBtn">Reset to 12-2026</button>
+  </div>
+</div>
+
+<main>
+  <div class="tablewrap">
+    <table>
+      <colgroup><col style="width:44px"><col style="width:64px"><col style="width:110px"><col style="width:96px"><col style="width:68px"><col><col style="width:240px"><col style="width:180px"><col style="width:90px"></colgroup>
+      <thead><tr>
+        <th>#</th><th>Rank</th><th>Lab</th><th>Release</th><th>Score</th><th>Model</th><th>Access</th><th>GPU</th><th>Context</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div id="emptyMsg">No models match this combination of date and filter.</div>
+
+  <section id="guide">
+    <div class="gcard">
+      <h3>Table &amp; Score Key</h3>
+      <p><span class="chip bold">Bold</span> cloud / API-only landmark model &nbsp; <span class="chip loc">Plain</span> open-weight / local model</p>
+      <p><b>Rank</b> &amp; <b>Score</b> come from the 914-model <i>whatmodel.sh</i> snapshot. <b>†</b> rescales GPT-2 Small (-13 raw) and GPT-1 (~-18) onto the 0–7 scale. T.M. Lab = Thinking Machines Lab.</p>
+      <p><b>Access</b> reflects US individual plans during each model's primary active window, favoring web/app usability over API-only specs.</p>
+    </div>
+    <div class="gcard">
+      <h3>Hardware &amp; VRAM Tiers</h3>
+      <div class="specgrid">
+        <div class="spec"><b>GTX 1050</b>2 GB</div>
+        <div class="spec"><b>GTX 1650</b>4 GB</div>
+        <div class="spec"><b>RTX 2060</b>6 GB</div>
+        <div class="spec"><b>RTX 2070</b>8 GB</div>
+        <div class="spec"><b>RTX 3060</b>12 GB</div>
+        <div class="spec"><b>RTX 5070 Ti</b>16 GB</div>
+        <div class="spec"><b>RTX 3090</b>24 GB</div>
+        <div class="spec"><b>+ 32GB RAM</b>MoE / N-gram offload</div>
+        <div class="spec"><b>Multi-GPU</b>48 GB+ combined</div>
+        <div class="spec"><b>Server Cluster</b>multi-node, 400 GB+ VRAM</div>
+      </div>
+      <p>Local sizes use rounded 4-bit weights (Q4_K_M / MXFP4) for 2023+ models; <b>*</b> marks pre-2023 FP16/FP32 weights. GPU names are baseline VRAM tiers - any newer card with matching or greater VRAM runs the model.</p>
+    </div>
+    <div class="gcard">
+      <h3>Model Architectures</h3>
+      <ul>
+        <li><b>MoE:</b> only some of the model's parameters are active at once (Kimi, GLM-5.3, Qwen4, GPT-OSS, Mixtral).</li>
+        <li><b>Per-Layer N-gram tables:</b> Qwen3.8-Flash-Next &amp; Qwen4-35B-A3B - giant lookup tables expand stored weights (125B→180B / ~111GB, 35B→57B / ~36GB) without adding GPU compute; MTP heads speed decoding.</li>
+        <li><b>Per-Layer Embeddings:</b> Gemma 4 E2B / E4B keep active per-token compute at 2.3B / 4.5B while 4-bit sizes reflect 5.1B / 8.0B stored params - they run in 3–5GB on GTX 1650 / RTX 2060.</li>
+        <li><b>+32GB RAM</b> enables MoE offload (Qwen4 ~36GB, Mixtral ~26GB) on cards at or above the model's listed GPU tier.</li>
+      </ul>
+    </div>
+    <div class="gcard">
+      <h3>Additional Info</h3>
+      <ul>
+        <li>Older unaligned base checkpoints (Llama 1/2, Mixtral, GPT-3 davinci) score below small modern chat models even at similar parameter counts.</li>
+        <li>GPT-3.5 Turbo is dated to ChatGPT's 12-2022 launch and scored on the March 2023 0301 public API checkpoint.</li>
+        <li>Source: <a href="https://github.com/jakemanger/whatmodel" target="_blank" rel="noopener">github.com/jakemanger/whatmodel</a>.</li>
+        <li>This HTML file was generated using Qwen4-35B-A3B.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div id="overlay">
+  <div id="topModal" role="dialog" aria-modal="true" aria-label="#1 champions across the timeline">
+    <div class="mh"><b>#1 Model by Era</b><button class="x" id="modalX">×</button></div>
+    <p id="reignHint" style="padding:10px 18px 0;margin:0;font-size:15px;color:var(--muted);">All models (06-2018 – 12-2026). Click any reign to jump to when it took #1.</p>
+    <div id="reignList"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------------- Data ---------------- */
+/* [n, rank, lab, rel, pts, model, bold, access, gpu, ctx, sizeGB, fp16, dagger] */
+const ROWS=[
+[1,"#1","Anthropic","2026-11",86,"Claude Fable 5.2",1,"$100/mo (Claude Max)","-","1M",null,0,0],
+[2,"#2","Google","2026-11",85,"Gemini 4 Neon",1,"$20/mo (Google AI Pro)","-","1M",null,0,0],
+[3,"#3","OpenAI","2026-11",85,"GPT-6.2 Astra",1,"$200/mo (ChatGPT Pro)","-","1M",null,0,0],
+[4,"#4","OpenAI","2026-09",83,"GPT-6 Astra",1,"$200/mo (ChatGPT Pro)","-","1M",null,0,0],
+[5,"#6","Anthropic","2026-09",83,"Claude Opus 5.5",1,"$20/mo (Claude Pro)","-","1M",null,0,0],
+[6,"#11","Anthropic","2026-09",80,"Claude Sonnet 5.5",1,"Free Tier (Claude)","-","1M",null,0,0],
+[7,"#12","Google","2026-11",80,"Gemini 4 Hydrogen",1,"Free Tier (Google)","-","1M",null,0,0],
+[8,"#18","OpenAI","2026-07",78,"GPT-5.6 Sol",1,"$20/mo (ChatGPT Plus)","-","1M",null,0,0],
+[9,"#19","Anthropic","2026-04",78,"Claude Mythos Preview",1,"Restricted API","-","1M",null,0,0],
+[10,"#23","Moonshot","2026-10",77,"Kimi K3.1 Pro (2.8T-A104B)",0,"Local ~1,560GB (MoE)","Server Cluster","1M",1560,0,0],
+[11,"#40","Google","2026-09",74,"Gemini 3.8 Flash",1,"Free in AI Studio","-","1M",null,0,0],
+[12,"#41","OpenAI","2026-07",74,"GPT-5.6 Luna",1,"Free Tier (ChatGPT)","-","1M",null,0,0],
+[13,"#50","Z.ai","2026-08",73,"GLM-5.3 (753B-A40B)",0,"Local ~454GB (MoE)","Server Cluster","1M",454,0,0],
+[14,"#63","Anthropic","2026-02",72,"Claude Opus 4.6",1,"$20/mo (Claude Pro)","-","200K",null,0,0],
+[15,"#66","Alibaba","2026-08",72,"Qwen3.8-Flash-Next (125B-A6B)",0,"Local ~111GB (MoE)","Multi-GPU","256K",111,0,0],
+[16,"#85","Google","2025-11",71,"Gemini 3 Pro",1,"Free in AI Studio","-","1M",null,0,0],
+[17,"#86","OpenAI","2025-08",70,"GPT-5",1,"$20/mo (ChatGPT Plus)","-","32K",null,0,0],
+[18,"#87","Alibaba","2026-12",70,"Qwen4-35B-A3B",0,"Local ~36GB (MoE)","RTX 3060 + 32GB","1M",36,0,0],
+[19,"#89","Google","2025-12",70,"Gemini 3 Flash",1,"Free Tier (Google)","-","1M",null,0,0],
+[20,"#92","Alibaba","2026-08",70,"Qwen3.8 27B",0,"Local ~17GB","RTX 3090","256K",17,0,0],
+[21,"#109","T.M. Lab","2026-11",69,"Inkling 2 Mini (26.4B-A3.4B)",0,"Local ~17GB (MoE)","RTX 3060 + 32GB","1M",17,0,0],
+[22,"#119","OpenAI","2025-04",68,"o3",1,"$20/mo (ChatGPT Plus)","-","128K",null,0,0],
+[23,"#150","OpenAI","2025-08",66,"GPT-5 mini",1,"Free Tier (ChatGPT)","-","8K",null,0,0],
+[24,"#157","Anthropic","2025-05",66,"Claude Opus 4",1,"$20/mo (Claude Pro)","-","200K",null,0,0],
+[25,"#159","Google","2025-06",66,"Gemini 2.5 Pro",1,"Free in AI Studio","-","1M",null,0,0],
+[26,"#163","Google","2026-04",65,"Gemma 4 31B",0,"Local ~18GB","RTX 3090","256K",18,0,0],
+[27,"#173","Alibaba","2026-02",65,"Qwen3.5 35B-A3B",0,"Local ~20GB (MoE)","RTX 3060 + 32GB","256K",20,0,0],
+[28,"#177","OpenAI","2024-12",65,"o1",1,"$20/mo (ChatGPT Plus)","-","128K",null,0,0],
+[29,"#188","DeepSeek","2025-05",64,"DeepSeek R1 0528 (671B-A37B)",0,"Local ~404GB (MoE)","Server Cluster","128K",404,0,0],
+[30,"#193","OpenAI","2025-03",64,"ChatGPT-4o",1,"$20/mo (ChatGPT Plus)","-","128K",null,0,0],
+[31,"#209","Google","2026-04",63,"Gemma 4 26B-A4B",0,"Local ~17GB (MoE)","RTX 3060 + 32GB","256K",17,0,0],
+[32,"#218","DeepSeek","2025-01",62,"DeepSeek R1 (671B-A37B)",0,"Local ~404GB (MoE)","Server Cluster","128K",404,0,0],
+[33,"#235","Google","2026-06",61,"Gemma 4 12B",0,"Local ~7GB","RTX 2070","256K",7,0,0],
+[34,"#238","Alibaba","2026-03",61,"Qwen3.5 9B",0,"Local ~6GB","RTX 2070","256K",6,0,0],
+[35,"#241","Google","2025-06",61,"Gemini 2.5 Flash",1,"Free Tier (Google)","-","1M",null,0,0],
+[36,"#243","OpenAI","2025-08",61,"GPT-OSS 120B (117B-A5.1B)",0,"Local ~64GB (MoE)","Multi-GPU","128K",64,0,0],
+[37,"#260","Anthropic","2024-10",60,"Claude 3.5 Sonnet",1,"Free Tier (Claude)","-","200K",null,0,0],
+[38,"#264","Alibaba","2025-07",60,"Qwen3 30B-A3B",0,"Local ~19GB (MoE)","RTX 3060 + 32GB","256K",19,0,0],
+[39,"#265","Google","2025-02",60,"Gemini 2.0 Flash",1,"Free Tier (Google)","-","1M",null,0,0],
+[40,"#266","Alibaba","2026-03",59,"Qwen3.5 4B",0,"Local ~3GB","GTX 1650","256K",3,0,0],
+[41,"#291","OpenAI","2025-08",58,"GPT-OSS 20B (21B-A3.6B)",0,"Local ~13GB (MoE)","RTX 3060 + 32GB","128K",13,0,0],
+[42,"#292","Alibaba","2025-04",58,"Qwen3 14B",0,"Local ~9GB","RTX 3060","32K",9,0,0],
+[43,"#293","DeepSeek","2025-01",58,"DeepSeek R1 Distill Llama 70B",0,"Local ~42GB","Multi-GPU","128K",42,0,0],
+[44,"#319","Google","2024-09",57,"Gemini 1.5 Pro",1,"Free in AI Studio","-","2M",null,0,0],
+[45,"#343","DeepSeek","2025-01",55,"DeepSeek R1 Distill Qwen 14B",0,"Local ~9GB","RTX 3060","128K",9,0,0],
+[46,"#345","Alibaba","2025-04",55,"Qwen3 8B",0,"Local ~5GB","RTX 2060","32K",5,0,0],
+[47,"#358","Meta","2024-12",55,"Llama 3.3 70B",0,"Local ~42GB","Multi-GPU","128K",42,0,0],
+[48,"#385","OpenAI","2024-07",54,"GPT-4o mini",1,"Free Tier (ChatGPT)","-","128K",null,0,0],
+[49,"#390","Google","2024-09",53,"Gemini 1.5 Flash",1,"Free Tier (Google)","-","1M",null,0,0],
+[50,"#393","OpenAI","2023-03",53,"GPT-4",1,"$20/mo (ChatGPT Plus)","-","8K",null,0,0],
+[51,"#395","Anthropic","2024-03",53,"Claude 3 Opus",1,"$20/mo (Claude Pro)","-","200K",null,0,0],
+[52,"#400","Google","2025-03",53,"Gemma 3 27B",0,"Local ~17GB","RTX 3090","128K",17,0,0],
+[53,"#415","Google","2026-04",52,"Gemma 4 E4B",0,"Local ~5GB","RTX 2060","128K",5,0,0],
+[54,"#425","Alibaba","2024-09",52,"Qwen2.5 14B",0,"Local ~9GB","RTX 3060","128K",9,0,0],
+[55,"#427","Google","2025-03",52,"Gemma 3 12B",0,"Local ~7GB","RTX 2070","128K",7,0,0],
+[56,"#442","Alibaba","2025-04",51,"Qwen3 4B",0,"Local ~3GB","GTX 1650","32K",3,0,0],
+[57,"#447","Google","2024-06",50,"Gemma 2 27B",0,"Local ~17GB","RTX 3090","8K",17,0,0],
+[58,"#448","Meta","2024-04",50,"Llama 3 70B",0,"Local ~42GB","Multi-GPU","8K",42,0,0],
+[59,"#483","Alibaba","2024-09",49,"Qwen2.5 7B",0,"Local ~5GB","RTX 2060","128K",5,0,0],
+[60,"#507","Google","2024-06",48,"Gemma 2 9B",0,"Local ~6GB","RTX 2070","8K",6,0,0],
+[61,"#511","Cohere","2024-08",48,"Command R Plus",0,"Local ~63GB","Multi-GPU","128K",63,0,0],
+[62,"#529","OpenAI","2022-12",47,"GPT-3.5 Turbo (ChatGPT)",1,"Free Tier (ChatGPT)","-","4K",null,0,0],
+[63,"#543","Alibaba","2026-03",47,"Qwen3.5 2B",0,"Local ~1GB","GTX 1050","256K",1,0,0],
+[64,"#544","Anthropic","2023-07",47,"Claude 2.0",1,"Free Tier (Claude)","-","100K",null,0,0],
+[65,"#555","Google","2026-04",47,"Gemma 4 E2B",0,"Local ~3GB","GTX 1650","128K",3,0,0],
+[66,"#556","Google","2023-12",47,"Gemini 1.0 Pro",1,"Free Tier (Google)","-","32K",null,0,0],
+[67,"#558","DeepSeek","2025-01",47,"DeepSeek R1 Distill Llama 8B",0,"Local ~5GB","RTX 2060","128K",5,0,0],
+[68,"#599","Google","2025-03",45,"Gemma 3 4B",0,"Local ~3GB","GTX 1650","128K",3,0,0],
+[69,"#611","Alibaba","2025-04",44,"Qwen3 1.7B",0,"Local ~1GB","GTX 1050","32K",1,0,0],
+[70,"#639","Meta","2024-04",43,"Llama 3 8B",0,"Local ~5GB","RTX 2060","8K",5,0,0],
+[71,"#647","Cohere","2024-03",43,"Command R",0,"Local ~20GB","RTX 3090","128K",20,0,0],
+[72,"#654","Meta","2023-07",42,"Llama 2 70B",0,"Local ~42GB","Multi-GPU","4K",42,0,0],
+[73,"#656","Mistral","2023-12",42,"Mixtral 8x7B",0,"Local ~26GB (MoE)","RTX 3090 + 32GB","32K",26,0,0],
+[74,"#706","Meta","2023-02",40,"Llama 1 65B",0,"Local ~39GB","Multi-GPU","2K",39,0,0],
+[75,"#719","Google","2024-07",39,"Gemma 2 2B",0,"Local ~2GB","GTX 1050","8K",2,0,0],
+[76,"#749","Mistral","2023-09",37,"Mistral 7B v0.1",0,"Local ~4GB","RTX 2060","8K",4,0,0],
+[77,"#752","Google","2024-02",37,"Gemma 7B",0,"Local ~5GB","RTX 2060","8K",5,0,0],
+[78,"#763","Alibaba","2025-04",36,"Qwen3 0.6B",0,"Local .4GB","GTX 1050","32K",0.4,0,0],
+[79,"#766","Meta","2023-07",35,"Llama 2 13B",0,"Local ~8GB","RTX 3060","4K",8,0,0],
+[80,"#791","Google","2025-03",33,"Gemma 3 1B",0,"Local ~1GB","GTX 1050","32K",1,0,0],
+[81,"#801","Meta","2023-02",32,"Llama 1 13B",0,"Local ~8GB","RTX 3060","2K",8,0,0],
+[82,"#804","Meta","2023-07",32,"Llama 2 7B",0,"Local ~4GB","RTX 2060","4K",4,0,0],
+[83,"#807","OpenAI","2020-06",31,"GPT-3 davinci",1,"API only","-","2K",null,0,0],
+[84,"#811","Google","2024-02",31,"Gemma 2B",0,"Local ~2GB","GTX 1050","8K",2,0,0],
+[85,"#816","Meta","2023-02",30,"Llama 1 7B",0,"Local ~4GB","RTX 2060","2K",4,0,0],
+[86,"#857","EleutherAI","2021-06",25,"GPT-J 6B",0,"Local ~12GB*","RTX 3090","2K",12,1,0],
+[87,"#881","Google","2025-08",16,"Gemma 3 270M",0,"Local .2GB","GTX 1050","32K",0.2,0,0],
+[88,"#901","OpenAI","2019-11",7,"GPT-2 XL (1.5B)",0,"Local ~6GB*","RTX 2070","1K",6,1,0],
+[89,"#914","OpenAI","2019-02",2,"GPT-2 Small (124M)",0,"Local .5GB","GTX 1050","1K",0.5,0,1],
+[90,"-","OpenAI","2018-06",0,"GPT-1 (117M)",0,"Local .5GB","GTX 1050","512",0.5,0,1]
+];
+const isCloud=r=>r[8]==="-"||r[7]==="API only"||r[7]==="Restricted API";
+const isFree=r=>!isCloud(r)||r[7].startsWith("Free");
+const isMoE=r=>r[7].includes("(MoE)");
+const isNGram=r=>/Qwen3\.8-Flash-Next|Qwen4-35B/.test(r[5]);
+const offloadable=r=>isMoE(r)||isNGram(r);
+const VRAM={"GTX 1050 (2GB)":2,"GTX 1650 (4GB)":4,"RTX 2060 (6GB)":6,"RTX 2070 (8GB)":8,"RTX 3060 (12GB)":12,"RTX 5070 Ti (16GB)":16,"RTX 3090 (24GB)":24};
+
+/* ---------------- Timeline ---------------- */
+const PRE=["2018-06","2019-02","2019-11","2020-06","2021-06"];
+const MONTHLY=(()=>{const out=[];let y=2022,m=12;for(;;){out.push(y+"-"+String(m).padStart(2,"0"));if(y===2026&&m===12)break;m++;if(m>12){m=1;y++;}}return out;})();
+const DATES=PRE.concat(MONTHLY);
+const N=DATES.length; // 54
+const TICK_LABELS={0:"06-'18",3:"'20",6:"2023",18:"2024",30:"2025",42:"2026",53:"12-'26"};
+
+/* ---------------- State ---------------- */
+let cur=N-1;            // slider index (12-2026)
+let seg="all", futMode="cut";
+let pinnedRow=null, pinY=0, lockPin=true, playTimer=null;
+
+/* ---------------- Build table ---------------- */
+const tbody=document.getElementById("tbody");
+ROWS.forEach((r,i)=>{
+  const tr=document.createElement("tr");
+  tr.dataset.i=i;
+  const rel=r[3].slice(5)+"-"+r[3].slice(0,4);
+  tr.innerHTML=
+    "<td>"+r[0]+"</td>"+
+    "<td>"+r[1]+"</td>"+
+    "<td class=\"lab\">"+r[2]+"</td>"+
+    "<td>"+rel+"</td>"+
+    "<td class=\"num\">"+r[4]+(r[12]?"†":"")+"</td>"+
+    "<td class=\""+(r[6]?"b":(isCloud(r)?"":"loc"))+"\">"+r[5]+"</td>"+
+    "<td>"+r[7]+"</td>"+
+    "<td>"+r[8]+"</td>"+
+    "<td>"+r[9]+"</td>";
+  tr.tabIndex=0;
+  tr.setAttribute("role","button");
+  tr.setAttribute("aria-label","Pin "+r[5]);
+  tr.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault(); if(pinnedRow===tr)unpin(); else pinRow(tr);} });
+  tr.addEventListener("click",()=>{ if(pinnedRow===tr) unpin(); else pinRow(tr); });
+  tbody.appendChild(tr);
+});
+const rowEls=[...tbody.children];
+
+/* ---------------- Ticks ---------------- */
+const ticksEl=document.getElementById("ticks");
+for(let i=0;i<N;i++){
+  const t=document.createElement("div");
+  t.className="tick"+(i===5?" split":(TICK_LABELS[i]?" year":""))+(i<5?" pre":"")+(i===0?" edge-l":"")+(i===N-1?" edge-r":"");
+  t.style.left=(i/(N-1)*100)+"%";
+  t.dataset.i=i;
+  t.innerHTML="<div class=\"mark\"></div>"+(TICK_LABELS[i]?"<div class=\"lbl\">"+TICK_LABELS[i]+"</div>":"");
+  t.title=DATES[i];
+  t.addEventListener("click",()=>{pause();setDate(i);});
+  ticksEl.appendChild(t);
+}
+
+/* ---------------- Filtering ---------------- */
+function gpuVal(){return document.getElementById("gpuSel").value;}
+function ramOn(){return document.getElementById("ramTgl").checked;}
+function fullList(){return document.getElementById("fullList").checked;}
+const BASE={"RTX 3090":24,"RTX 3060":12,"RTX 5070 Ti":16,"RTX 2070":8,"RTX 2060":6,"GTX 1650":4,"GTX 1050":2,"Multi-GPU":24,"Server Cluster":99};
+function listedBase(r){for(const k in BASE){if(r[8].startsWith(k))return BASE[k];}return 99;}
+function fitLocal(r){
+  if(isCloud(r))return false;
+  const g=gpuVal();
+  if(!g)return true;
+  const v=VRAM[g], s=r[10]+(r[11]?2:0);
+  if(s<=v&&(s<v||v>=listedBase(r)))return true;
+  return ramOn()&&offloadable(r)&&s<=v+32&&v>=listedBase(r);
+}
+function pcFit(r){return !gpuVal()||fitLocal(r)||(isCloud(r)&&isFree(r)&&seg==="free");}
+function fits(r){return pcFit(r);}
+function passesSeg(r){
+  if(seg==="all")return true;
+  if(seg==="local")return !isCloud(r);
+  if(seg==="cloud")return isCloud(r);
+  if(seg==="free")return isFree(r);
+  return true;
+}
+function passesFilter(r){return passesSeg(r)&&(fullList()||fits(r));}
+
+function applyAll(){
+  const d=DATES[cur];
+  document.getElementById("dateLabel").textContent=fmtFY(d);
+  for(let i=0;i<ROWS.length;i++){
+    const r=ROWS[i],el=rowEls[i];
+    el.classList.remove("hidden","future","nofit","centered");
+    const dateOK=r[3]<=d;
+    if(!passesFilter(r)){el.classList.add("hidden");continue;}
+    if(!dateOK){ if(futMode==="cut")el.classList.add("hidden"); else el.classList.add("future"); continue; }
+    if(gpuVal()&&!pcFit(r))el.classList.add("nofit");
+  }
+  stabilizePin();
+  updateCenter();
+  let champ=null;
+  for(const r of ROWS){ if(r[3]<=d&&reignPass(r)&&(!champ||r[4]>champ[4]))champ=r; }
+  document.getElementById("topText").innerHTML=champ?"Top: <b>"+champ[5]+" ("+champ[4]+")</b>":"Top";
+  const visCount=rowEls.filter(el=>!el.classList.contains("hidden")).length;
+  document.getElementById("countReadout").textContent=visCount+" / "+ROWS.length;
+  document.getElementById("emptyMsg").style.display=visCount?"none":"block";
+}
+
+/* ---------------- Pin / center ---------------- */
+function visibleRows(){return rowEls.filter(el=>!el.classList.contains("hidden")&&!el.classList.contains("future"));}
+function pinRow(el){
+  if(pinnedRow&&pinnedRow!==el)pinnedRow.classList.remove("pinned");
+  pinnedRow=el; pinY=Math.max(el.getBoundingClientRect().top, barH()+PIN_TOP);
+  rowEls.forEach(x=>x.classList.remove("centered"));
+  el.classList.add("pinned");
+  applyAll();
+}
+function unpin(){
+  if(pinnedRow)pinnedRow.classList.remove("pinned");
+  pinnedRow=null;
+  updateCenter();
+}
+function effectivePin(){
+  if(!pinnedRow)return null;
+  if(!pinnedRow.classList.contains("hidden"))return pinnedRow;
+  let best=null,bd=1e9;
+  for(const el of visibleRows()){
+    const rc=el.getBoundingClientRect();
+    const d=Math.abs((rc.top+rc.bottom)/2-pinY);
+    if(d<bd){bd=d;best=el;}
+  }
+  return best;
+}
+let progUntil=0;
+const PROG_MS=60;
+function stabilizePin(){
+  if(!lockPin)return;
+  const el=effectivePin();
+  if(!el)return;
+  pinY=Math.max(pinY,barH()+8);
+  const delta=el.getBoundingClientRect().top-pinY;
+  if(Math.abs(delta)>1){progUntil=performance.now()+PROG_MS;window.scrollBy(0,delta);}
+  requestAnimationFrame(()=>{
+    const rc=el.getBoundingClientRect();
+    if(rc.top<barH()+PIN_TOP){progUntil=performance.now()+PROG_MS;window.scrollBy(0,rc.top-(barH()+PIN_TOP));}
+    const maxS=document.documentElement.scrollHeight-window.innerHeight;
+    if(window.innerHeight-barH()>PIN_TOP+PIN_BOT+60&&rc.bottom>window.innerHeight-PIN_BOT&&window.scrollY<maxS-1){progUntil=performance.now()+PROG_MS;window.scrollBy(0,Math.min(rc.bottom-(window.innerHeight-PIN_BOT),maxS-window.scrollY));}
+  });
+}
+function barH(){return document.getElementById("timelineBar").offsetHeight;}
+const PIN_TOP=192, PIN_BOT=288; /* headroom above / below the pinned model, in px */
+function updateCenter(){
+  if(pinnedRow)return;
+  const center=barH()+(window.innerHeight-barH())/2;
+  let best=null,bd=1e9;
+  for(const el of rowEls){
+    if(el.classList.contains("hidden"))continue;
+    const r=el.getBoundingClientRect();
+    const d=Math.abs((r.top+r.bottom)/2-center);
+    if(d<bd){bd=d;best=el;}
+  }
+  rowEls.forEach(el=>el.classList.remove("centered"));
+  if(best)best.classList.add("centered");
+}
+let scrollTick=false;
+window.addEventListener("scroll",()=>{
+  if(scrollTick)return; scrollTick=true;
+  requestAnimationFrame(()=>{
+    scrollTick=false;
+    const el=effectivePin();
+    const now=performance.now();
+    if(el){ const rc=el.getBoundingClientRect(); if(el===pinnedRow&&now>=progUntil&&rc.bottom>0&&rc.top<window.innerHeight)pinY=Math.max(rc.top,barH()+PIN_TOP); }
+    else if(now>=progUntil)updateCenter();
+  });
+},{passive:true});
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ if(document.getElementById("overlay").classList.contains("open"))closeModal(); else unpin(); }
+  if((e.key==="l"||e.key==="L")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    lockPin=!lockPin;
+    if(lockPin){const el=effectivePin();if(el){const rc=el.getBoundingClientRect();if(rc.bottom>0&&rc.top<window.innerHeight)pinY=Math.max(rc.top,barH()+PIN_TOP);}}
+    if(lockPin)stabilizePin();
+  }
+});
+
+/* ---------------- Slider / playback ---------------- */
+const slider=document.getElementById("slider");
+function setDate(i){cur=Math.max(0,Math.min(N-1,i));slider.value=cur;slider.style.setProperty("--fill",(cur/(N-1)*100)+"%");applyAll();}
+slider.addEventListener("input",()=>{pause();setDate(+slider.value);});
+document.getElementById("stepBack").addEventListener("click",()=>{pause();setDate(cur-1);});
+document.getElementById("stepFwd").addEventListener("click",()=>{pause();setDate(cur+1);});
+const playBtn=document.getElementById("playBtn");
+function pause(){if(playTimer){clearInterval(playTimer);playTimer=null;playBtn.textContent="Play";}}
+playBtn.addEventListener("click",()=>{
+  if(playTimer){pause();return;}
+  if(cur>=N-1)setDate(0);
+  playBtn.textContent="Pause";
+  playTimer=setInterval(()=>{ if(cur>=N-1){pause();return;} setDate(cur+1); },190);
+});
+
+/* ---------------- Dock controls ---------------- */
+document.getElementById("segFilter").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  seg=b.dataset.seg;
+  [...e.currentTarget.children].forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b?"true":"false");});
+  if(seg==="cloud"){document.getElementById("gpuSel").value="";document.getElementById("ramTgl").checked=false;syncDock();}
+  applyAll();
+});
+document.getElementById("futMode").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  futMode=b.dataset.f;
+  [...e.currentTarget.children].forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b?"true":"false");});
+  applyAll();
+});
+function ensureSegNotCloud(){
+  if(seg==="cloud"){
+    seg="local";
+    document.querySelectorAll("#segFilter button").forEach(x=>{x.classList.toggle("on",x.dataset.seg==="local");x.setAttribute("aria-pressed",x.dataset.seg==="local"?"true":"false");});
+  }
+}
+function syncDock(){document.getElementById("fullList").disabled=!gpuVal();}
+document.getElementById("gpuSel").addEventListener("change",()=>{ensureSegNotCloud();syncDock();applyAll();});
+document.getElementById("ramTgl").addEventListener("change",e=>{
+  if(e.target.checked&&!gpuVal())document.getElementById("gpuSel").value="RTX 3060 (12GB)";
+  ensureSegNotCloud();syncDock();
+  applyAll();
+});
+document.getElementById("fullList").addEventListener("change",applyAll);
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  pause(); setDate(N-1); seg="all"; futMode="cut";
+  document.getElementById("gpuSel").value="";
+  document.getElementById("ramTgl").checked=false;
+  document.getElementById("fullList").checked=false;
+  syncDock();
+  document.querySelectorAll("#segFilter button").forEach(x=>{x.classList.toggle("on",x.dataset.seg==="all");x.setAttribute("aria-pressed",x.dataset.seg==="all"?"true":"false");});
+  document.querySelectorAll("#futMode button").forEach(x=>{x.classList.toggle("on",x.dataset.f==="cut");x.setAttribute("aria-pressed",x.dataset.f==="cut"?"true":"false");});
+  window.scrollTo(0,0);
+  lockPin=true;
+  pinRow(rowEls[0]);
+});
+/* suppress focus auto-scroll on dock controls */
+
+/* ---------------- #1 reign modal ---------------- */
+function allMonths(){const out=[];let y=2018,m=6;for(;;){out.push(y+"-"+String(m).padStart(2,"0"));if(y===2026&&m===12)break;m++;if(m>12){m=1;y++;}}return out;}
+const fmtM=m=>m.slice(5)+"-'"+m.slice(2,4);
+const fmtFY=m=>m.slice(5)+"-"+m.slice(0,4);
+function reignPass(r){return passesSeg(r)&&pcFit(r);}
+function computeReigns(){
+  const months=allMonths(),reigns=[];
+  let curR=null;
+  for(const m of months){
+    let best=null;
+    for(const r of ROWS){ if(r[3]>m)continue; if(!reignPass(r))continue; if(!best||r[4]>best[4])best=r; }
+    if(!best){ if(curR){reigns.push(curR);curR=null;} continue; }
+    const key=best[0];
+    if(!curR||curR.id!==key){ if(curR)reigns.push(curR); curR={id:key,row:best,start:m,end:m,n:1}; }
+    else {curR.end=m;curR.n++;}
+  }
+  if(curR)reigns.push(curR);
+  return reigns;
+}
+function openModal(){
+  const reigns=computeReigns(),list=document.getElementById("reignList");
+  list.innerHTML="";
+  if(!reigns.length){list.innerHTML="<div class=\"reign\">No models match the active filter.</div>";}
+  document.getElementById("reignHint").textContent=(gpuVal()||seg!=="all")?"Showing every #1 reign for the active filters. Click a row to jump there.":"All models (06-2018 – 12-2026). Click any reign to jump to when it took #1.";
+  const curMonth=DATES[cur];
+  reigns.forEach(rg=>{
+    const d=document.createElement("div");
+    d.className="reign"+(curMonth>=rg.start&&curMonth<=rg.end?" cur":"");
+    d.innerHTML="<span><b>"+rg.row[5]+"</b> <span class=\"lab\">("+rg.row[2]+")</span></span>"+
+      "<span class=\"rg\">"+fmtFY(rg.start)+" → "+fmtFY(rg.end)+"</span>"+
+      "<span class=\"dur\">×"+rg.n+" mo</span>";
+    d.setAttribute("tabindex","0");
+    d.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();d.click();} });
+    d.addEventListener("click",()=>{
+      let idx=DATES.indexOf(rg.start);
+      if(idx<0)idx=DATES.findIndex(x=>x>=rg.start);
+      pause(); setDate(idx<0?N-1:idx); closeModal();
+    });
+    list.appendChild(d);
+  });
+  document.getElementById("overlay").classList.add("open");
+  const first=list.querySelector(".reign"); if(first)first.focus?
+    (first.setAttribute("tabindex","0"),first.focus()):0;
+}
+function closeModal(){document.getElementById("overlay").classList.remove("open");}
+document.getElementById("topPill").addEventListener("click",openModal);
+document.getElementById("modalX").addEventListener("click",closeModal);
+document.getElementById("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeModal();});
+
+/* ---------------- Bar height / init ---------------- */
+function setBarH(){
+  const bar=document.getElementById('timelineBar');
+  const tw=document.querySelector('.tablewrap');
+  const t=Math.min(bar.offsetHeight, tw.offsetTop-2);
+  document.documentElement.style.setProperty('--barh',Math.max(0,t)+'px');
+}
+new ResizeObserver(setBarH).observe(document.getElementById('timelineBar'));
+window.addEventListener("resize",setBarH);
+setBarH();
+setDate(N-1);
+window.scrollTo(0,0);
+pinRow(rowEls[0]);   // default: #1 Claude Fable 5.2 pinned
+syncDock();
+window.addEventListener("load",setBarH);
+</script>
+</body>
+</html>
